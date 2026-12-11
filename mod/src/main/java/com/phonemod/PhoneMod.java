@@ -9,7 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 /** Runs on client and server. Server side only matters for same-server Simple Voice Chat calls. */
 public class PhoneMod implements ModInitializer {
     @Override public void onInitialize() {
-        PayloadTypeRegistry.playC2S().register(SvcCallPayload.TYPE, SvcCallPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SvcCallPayload.TYPE, SvcCallPayload.CODEC);
         // Only advertise the receiver when SVC is present: clients use ClientPlayNetworking.canSend() to detect "this server supports SVC calls".
         if (FabricLoader.getInstance().isModLoaded("voicechat")) {
             ServerPlayNetworking.registerGlobalReceiver(SvcCallPayload.TYPE,

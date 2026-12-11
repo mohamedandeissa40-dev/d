@@ -59,7 +59,7 @@ public final class Phone {
         return mc.level != null ? "singleplayer" : "";
     }
     public static String serverKey() { return serverKey(Minecraft.getInstance()); }
-    public static String dimId(Minecraft mc) { return mc.level.dimension().location().toString(); } // may be .identifier() in 26.x
+    public static String dimId(Minecraft mc) { return mc.level.dimension().identifier().toString(); }
     public static boolean svcInstalled() { return FabricLoader.getInstance().isModLoaded("voicechat"); }
     public static boolean svcReady() {
         try { return svcInstalled() && ClientPlayNetworking.canSend(SvcCallPayload.TYPE); } catch (Throwable t) { return false; }
@@ -70,7 +70,7 @@ public final class Phone {
         Presence p = presence.get(u); String k = serverKey();
         return p != null && !k.isEmpty() && p.server.equals(k);
     }
-    public static void toast(String s) { Minecraft mc = Minecraft.getInstance(); mc.execute(() -> mc.gui.setOverlayMessage(Component.literal(s), false)); }
+    public static void toast(String s) { Minecraft mc = Minecraft.getInstance(); mc.execute(() -> { if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(s)); }); }
 
     // ---------- lifecycle ----------
     public static void tick(Minecraft mc) {

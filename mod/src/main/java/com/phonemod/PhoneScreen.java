@@ -3,7 +3,7 @@ package com.phonemod;
 import java.time.LocalTime;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;          // 1.21.9+ input event classes; adjust if your snapshot differs
@@ -55,25 +55,25 @@ public class PhoneScreen extends Screen {
 
     // ---------- small widgets ----------
     private void tap(int x, int y, int w, int h, Runnable r) { hits.add(new Hit(x, y, w, h, r)); }
-    private void button(GuiGraphics g, int x, int y, int w, int h, String label, int color, Runnable r) {
+    private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, int color, Runnable r) {
         Draw.round(g, x, y, w, h, Math.min(8, h / 2), color);
         Draw.center(g, font, label, x + w / 2, y + (h - 8) / 2, WHITE);
         tap(x, y, w, h, r);
     }
-    private int wrap(GuiGraphics g, String s, int x, int y, int w, int c) {
+    private int wrap(GuiGraphicsExtractor g, String s, int x, int y, int w, int c) {
         int yy = y;
-        for (FormattedCharSequence l : font.split(FormattedText.of(s), w)) { g.drawString(font, l, x, yy, c, false); yy += 10; }
+        for (FormattedCharSequence l : font.split(FormattedText.of(s), w)) { g.text(font, l, x, yy, c, false); yy += 10; }
         return yy - y;
     }
-    private void header(GuiGraphics g, String title, P back) {
+    private void header(GuiGraphicsExtractor g, String title, P back) {
         Draw.text(g, font, "‹", px + 8, top - 2, BLUE); tap(px + 4, top - 6, 24, 16, () -> go(back));
         Draw.center(g, font, title, px + pw / 2, top - 2, WHITE);
     }
     private int rows() { return Math.max(1, (bottom - (top + 18)) / 28); }
 
     // ---------- frame ----------
-    @Override public void render(GuiGraphics g, int mx, int my, float dt) {
-        super.render(g, mx, my, dt);
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+        super.extractRenderState(g, mx, my, dt);
         hits.clear();
         Draw.round(g, px - 3, py - 3, pw + 6, ph + 6, 22, 0xFF2C2C2E);
         if (page == P.HOME) {
@@ -99,14 +99,14 @@ public class PhoneScreen extends Screen {
             case CALL -> callPage(g);
         }
         if (input.visible) {
-            input.render(g, mx, my, dt);
+            input.extractRenderState(g, mx, my, dt);
             button(g, px + pw - 44, bottom - 18, 36, 16, inputLabel, BLUE, inputAction);
         }
         Draw.round(g, px + pw / 2 - 20, py + ph - 8, 40, 3, 2, WHITE); // home indicator
         tap(px + pw / 2 - 30, py + ph - 16, 60, 14, () -> go(P.HOME));
     }
 
-    private void statusBar(GuiGraphics g) {
+    private void statusBar(GuiGraphicsExtractor g) {
         Draw.round(g, px + pw / 2 - 22, py + 5, 44, 11, 5, 0xFF000000);
         LocalTime t = LocalTime.now();
         Draw.text(g, font, String.format("%d:%02d", t.getHour(), t.getMinute()), px + 12, py + 7, WHITE);
@@ -121,7 +121,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- home ----------
-    private void home(GuiGraphics g) {
+    private void home(GuiGraphicsExtractor g) {
         record App(String name, String glyph, int color, P target) {}
         App[] apps = {
             new App("Phone", "Ph", GREEN, P.PHONE), new App("Messages", "Msg", 0xFF32D74B, P.MESSAGES), new App("FaceTime", "FT", 0xFF248A3D, P.FACETIME),
@@ -139,7 +139,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- Phone + FaceTime lists ----------
-    private void contactsPage(GuiGraphics g, String title, boolean call, boolean video) {
+    private void contactsPage(GuiGraphicsExtractor g, String title, boolean call, boolean video) {
         header(g, title, P.HOME);
         int y = top + 14;
         if (!Phone.svcInstalled()) {
@@ -168,7 +168,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- in call ----------
-    private void callPage(GuiGraphics g) {
+    private void callPage(GuiGraphicsExtractor g) {
         Phone.Call c = Phone.call;
         if (c == null) { go(P.HOME); return; }
         String name = Phone.nameOf(c.peer);
@@ -195,7 +195,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- messages ----------
-    private void messages(GuiGraphics g) {
+    private void messages(GuiGraphicsExtractor g) {
         header(g, "Messages", P.HOME);
         int y = top + 14, shown = 0, rows = rows();
         List<Map.Entry<String, String>> list = new ArrayList<>(Phone.st.contacts.entrySet());
@@ -211,7 +211,7 @@ public class PhoneScreen extends Screen {
             tap(px + 4, ry, pw - 8, 26, () -> { chatWith = u; go(P.CHAT); });
         }
     }
-    private void chat(GuiGraphics g) {
+    private void chat(GuiGraphicsExtractor g) {
         header(g, Phone.nameOf(chatWith), P.MESSAGES);
         List<Phone.Line> ls = Phone.chats.getOrDefault(chatWith, List.of());
         int y = bottom - 26; // draw newest at the bottom, going up
@@ -222,12 +222,12 @@ public class PhoneScreen extends Screen {
             int w = Math.min(pw - 30, lines.stream().mapToInt(font::width).max().orElse(10) + 10);
             int x = l.mine() ? px + pw - 8 - w : px + 8;
             Draw.round(g, x, y, w, h, 7, l.mine() ? BLUE : 0xFF3A3A3C);
-            int ty = y + 3; for (FormattedCharSequence s : lines) { g.drawString(font, s, x + 5, ty, WHITE, false); ty += 10; }
+            int ty = y + 3; for (FormattedCharSequence s : lines) { g.text(font, s, x + 5, ty, WHITE, false); ty += 10; }
         }
     }
 
     // ---------- maps ----------
-    private void maps(GuiGraphics g) {
+    private void maps(GuiGraphicsExtractor g) {
         header(g, "Maps", P.HOME);
         Minecraft mc = Minecraft.getInstance(); String key = Phone.serverKey();
         if (!Phone.mapOn()) {
@@ -259,7 +259,7 @@ public class PhoneScreen extends Screen {
         button(g, px + 10 + bw * 2, y, bw, 14, "Pins", BLUE, () -> go(P.PINS));
         if (Phone.anySharing()) button(g, px + 6, y + 18, pw - 12, 14, "STOP sharing my location", RED, Phone::stopAllSharing);
     }
-    private void marker(GuiGraphics g, int mx0, int my0, int size, double dx, double dz, int color, String label) {
+    private void marker(GuiGraphicsExtractor g, int mx0, int my0, int size, double dx, double dz, int color, String label) {
         int x = mx0 + size / 2 + (int) (dx * 2), y = my0 + size / 2 + (int) (dz * 2);
         x = Math.max(mx0 + 2, Math.min(mx0 + size - 6, x)); y = Math.max(my0 + 2, Math.min(my0 + size - 6, y));
         Draw.fill(g, x - 2, y - 2, 5, 5, 0xFF000000); Draw.fill(g, x - 1, y - 1, 3, 3, color);
@@ -267,7 +267,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- pins ----------
-    private void pins(GuiGraphics g) {
+    private void pins(GuiGraphicsExtractor g) {
         header(g, "Pins", P.MAPS);
         if (!Phone.mapOn()) { go(P.MAPS); return; }
         Draw.text(g, font, "Type a name, tap Pin to save here", px + 8, top + 12, GRAY);
@@ -281,7 +281,7 @@ public class PhoneScreen extends Screen {
             button(g, px + pw - 24, ry + 6, 16, 14, "x", RED, () -> list.remove(w));
         }
     }
-    private void pick(GuiGraphics g) {
+    private void pick(GuiGraphicsExtractor g) {
         header(g, "Share with…", P.PINS);
         int y = top + 14, shown = 0;
         for (var e : Phone.st.contacts.entrySet()) {
@@ -293,7 +293,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- contacts ----------
-    private void contacts(GuiGraphics g) {
+    private void contacts(GuiGraphicsExtractor g) {
         header(g, "Contacts", P.HOME);
         Draw.text(g, font, "Add by name (both must add each other)", px + 8, top + 12, GRAY);
         int y = top + 24, shown = 0, rows = Math.max(1, (bottom - 22 - y) / 28);
@@ -311,7 +311,7 @@ public class PhoneScreen extends Screen {
     }
 
     // ---------- settings ----------
-    private void settings(GuiGraphics g) {
+    private void settings(GuiGraphicsExtractor g) {
         header(g, "Settings", P.HOME);
         int y = top + 14;
         Draw.text(g, font, "Relay address", px + 8, y, GRAY); y += 12;
@@ -324,7 +324,7 @@ public class PhoneScreen extends Screen {
         y += 12;
         Draw.text(g, font, "Server voice calls: " + (Phone.svcReady() ? "supported" : "relay only"), px + 8, y, GRAY);
     }
-    private void toggle(GuiGraphics g, int y, String label, boolean on, Runnable r) {
+    private void toggle(GuiGraphicsExtractor g, int y, String label, boolean on, Runnable r) {
         Draw.text(g, font, label, px + 8, y + 4, WHITE);
         Draw.round(g, px + pw - 36, y, 28, 14, 7, on ? GREEN : 0xFF3A3A3C);
         Draw.round(g, px + pw - (on ? 21 : 35), y + 1, 12, 12, 6, WHITE);
